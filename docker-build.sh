@@ -53,7 +53,9 @@ fi
 curl -L -o ./unifi.deb "${1}"
 # unifi-core and unifi-matter-controller are UniFi OS components required by the
 # 11.x UniFi OS package; they are not needed (or available) for standalone use.
-dpkg -i --ignore-depends=mongodb-org-server,unifi-core,unifi-matter-controller ./unifi.deb
+# Since 11.1 the package hard-requires temurin-25-jre (>= 25.0.5) instead of accepting
+# openjdk-25; the distro openjdk-25-jre-headless installed above (25.0.5+) is used instead.
+dpkg -i --ignore-depends=mongodb-org-server,unifi-core,unifi-matter-controller,temurin-25-jre ./unifi.deb
 rm -f ./unifi.deb
 
 # EXPERIMENTAL: convert a UniFi OS build back into a standalone launchable layout
