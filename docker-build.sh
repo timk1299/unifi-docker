@@ -10,20 +10,6 @@ tryfail() {
     (exit $s)
 }
 
-# Try multiple keyservers in case of failure
-addKey() {
-    for server in $(shuf -e ha.pool.sks-keyservers.net \
-        hkp://p80.pool.sks-keyservers.net:80 \
-        keyserver.ubuntu.com \
-        hkp://keyserver.ubuntu.com:80 \
-        pgp.mit.edu) ; do \
-        if apt-key adv --keyserver "$server" --recv "$1"; then
-            exit 0
-        fi
-    done
-    return 1
-}
-
 if [ "x${1}" == "x" ]; then
     echo please pass PKGURL as an environment variable
     exit 0
@@ -31,11 +17,7 @@ fi
 
 apt-get update
 apt-get install -qy --no-install-recommends \
-    apt-transport-https \
     curl \
-    dirmngr \
-    gpg \
-    gpg-agent \
     openjdk-25-jre-headless \
     procps \
     libcap2-bin \
@@ -44,13 +26,16 @@ apt-get install -qy --no-install-recommends \
     logrotate \
     zip \
     unzip
-echo 'deb https://www.ui.com/downloads/unifi/debian stable ubiquiti' | tee /etc/apt/sources.list.d/100-ubnt-unifi.list
-tryfail curl -o /etc/apt/trusted.gpg.d/unifi-repo.gpg https://dl.ui.com/unifi/unifi-repo.gpg
 if [ -d "/usr/local/docker/pre_build/$(dpkg --print-architecture)" ]; then
     find "/usr/local/docker/pre_build/$(dpkg --print-architecture)" -type f -exec '{}' \;
 fi
 
-curl -L -o ./unifi.deb "${1}"
+tryfail curl -fsSL -o ./unifi.deb "${1}"
+if [ -n "${2:-}" ]; then
+    echo "${2}  ./unifi.deb" | sha256sum -c -
+else
+    echo "WARNING: PKGSHA256 is empty, installing the UniFi package without verification" >&2
+fi
 # unifi-core and unifi-matter-controller are UniFi OS components required by the
 # 11.x UniFi OS package; they are not needed (or available) for standalone use.
 # Since 11.1 the package hard-requires temurin-25-jre (>= 25.0.5) instead of accepting

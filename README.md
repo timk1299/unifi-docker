@@ -150,7 +150,7 @@ For Unifi-in-Docker, this uses the most recent stable version.
 
 | Tag                                                                                         | Description                                       | Changelog                                                                                                                        |
 |---------------------------------------------------------------------------------------------|---------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------|
-| [`latest` `v10.6.109`](https://github.com/timk1299/unifi-docker/blob/main/Dockerfile) | Current Stable: Version 10.6.109 as of 2026-10-23 | [Change Log 10.6.109](https://community.ui.com/releases/r/network/10.6.109)                                                      |
+| [`latest` `v10.6.111`](https://github.com/timk1299/unifi-docker/blob/main/Dockerfile) | Current Stable: Version 10.6.111 as of 2026-11-13 | [Change Log 10.6.111](https://community.ui.com/releases/UniFi-Network-Application-10-6-111/9559b5b4-7939-4f22-8c58-934c7ed624ef) |
 | [`stable-6`](https://github.com/timk1299/unifi-docker/blob/stable-6/Dockerfile)         | Final stable version 6 (6.5.55)                   | [Change Log 6.5.55](https://community.ui.com/releases/UniFi-Network-Application-6-5-55/48c64137-4a4a-41f7-b7e4-3bee505ae16e)     |
 | [`stable-5`](https://github.com/timk1299/unifi-docker/blob/stable-5/Dockerfile)         | Final stable version 5 (5.4.23)                   | [Change Log 5.14.23](https://community.ui.com/releases/UniFi-Network-Controller-5-14-23/daf90732-30ad-48ee-81e7-1dcb374eba2a)    |
 
@@ -177,6 +177,21 @@ Usage is unchanged (same volumes, environment variables, external MongoDB).
 - The application tries to reach UniFi OS services that do not exist standalone
   (Alarm Manager on `127.0.0.1:11010`); this only produces log errors.
 - Remote access via unifi.ui.com and arm64 at runtime are untested.
+
+### Building the image yourself
+
+The build verifies the UniFi package against the `PKGSHA256` build argument and fails on a
+mismatch. To build a different version, pass both arguments:
+
+```bash
+docker build --pull \
+  --build-arg PKGURL=https://dl.ui.com/unifi/<version>/unifi_sysvinit_all.deb \
+  --build-arg PKGSHA256=<sha256 of the package> \
+  -t unifi .
+```
+
+An empty `PKGSHA256` skips the check. `--pull` picks up the latest Ubuntu base image; pending
+Ubuntu security updates are installed on top during the build.
 
 ### multiarch
 

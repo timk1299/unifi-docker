@@ -1,13 +1,19 @@
-FROM golang:tip-trixie AS permset
+# permset is installed setuid root, so build it from a pinned commit with a stable Go release.
+# It is cross-compiled on the build host, no emulation needed.
+FROM --platform=$BUILDPLATFORM golang:1.27-trixie AS permset
+ARG TARGETOS TARGETARCH
+ARG PERMSET_COMMIT=2a176570f64c7524456bf446100053e33b7fe9bf
 WORKDIR /src
 RUN git clone https://github.com/jacobalberty/permset.git /src && \
+    git checkout --detach "${PERMSET_COMMIT}" && \
     mkdir -p /out && \
-    go build -ldflags "-X main.chownDir=/unifi" -o /out/permset
+    CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} \
+        go build -trimpath -ldflags "-s -w -X main.chownDir=/unifi" -o /out/permset
 
 # EXPERIMENTAL (11.x): the UniFi OS build no longer ships the WebRTC JNI library used
 # for remote access. Its native interface is unchanged, so take it from the last
 # standalone release (official Ubiquiti package, verified by sha256).
-FROM golang:tip-trixie AS webrtc
+FROM --platform=$BUILDPLATFORM golang:1.27-trixie AS webrtc
 ARG WEBRTC_PKGURL=https://dl.ui.com/unifi/10.6.109/unifi_sysvinit_all.deb
 ARG WEBRTC_PKGSHA256=bbbd514b786c27bfc13c2e075e0ecd3b279dab12aa80077b4b351c3501662bf2
 RUN curl -fsSL --retry 5 -o /tmp/unifi.deb "${WEBRTC_PKGURL}" && \
@@ -29,6 +35,9 @@ ARG DEBIAN_FRONTEND=noninteractive
 # "unifi"). The package is Architecture: all and the amd64/arm64 uploads are identical
 # (same sha256), so this URL is used for every platform.
 ARG PKGURL=https://fw-download.ubnt.com/data/unifi/f54e-uos-deb13-amd64-11.1.65-38186-1-76e5c83b-dcac-5255-be01-0e16d55e8c30.deb
+# sha256 of the package behind PKGURL; the build fails on a mismatch.
+# When overriding PKGURL, pass the matching PKGSHA256 (or an empty one to skip the check).
+ARG PKGSHA256=33b57f459134cea86f0f5771aeed8ad4a791d828bd397239cbcec0c08100137d
 
 ENV BASEDIR=/usr/lib/unifi \
     DATADIR=/unifi/data \
@@ -41,19 +50,16 @@ ENV BASEDIR=/usr/lib/unifi \
     CERTNAME=cert.pem \
     CERT_PRIVATE_NAME=privkey.pem \
     CERT_IS_CHAIN=false \
-    GOSU_VERSION=1.19 \
     BIND_PRIV=true \
     RUNAS_UID0=true \
     UNIFI_GID=999 \
     UNIFI_UID=999
 
-# Install gosu
-# https://github.com/tianon/gosu/blob/master/INSTALL.md
-# This should be integrated with the main run because it duplicates a lot of the steps there
-# but for now while shoehorning gosu in it is seperate
+# Apply pending Ubuntu security updates (the base image lags behind) and install gosu
 RUN set -eux; \
 	apt-get update; \
-	apt-get install -y gosu; \
+	apt-get upgrade -y; \
+	apt-get install -y --no-install-recommends gosu; \
 	rm -rf /var/lib/apt/lists/*
 
 RUN mkdir -p /usr/unifi \
@@ -78,7 +84,7 @@ RUN set -ex \
  && mkdir -p /usr/share/man/man1/ \
  && groupadd -r unifi -g $UNIFI_GID \
  && useradd --no-log-init -r -u $UNIFI_UID -g $UNIFI_GID unifi \
- && bash /usr/local/bin/docker-build.sh "${PKGURL}"
+ && bash /usr/local/bin/docker-build.sh "${PKGURL}" "${PKGSHA256}"
 
 COPY --from=webrtc --chown=unifi:unifi /out/ /usr/local/unifi/webrtc-native/
 RUN set -e; \
@@ -89,7 +95,7 @@ RUN set -e; \
     rm -rf /usr/local/unifi/webrtc-native
 
 COPY --from=permset /out/permset /usr/local/bin/permset
-RUN chown 0.0 /usr/local/bin/permset && \
+RUN chown 0:0 /usr/local/bin/permset && \
     chmod +s /usr/local/bin/permset
 
 RUN mkdir -p /unifi && chown unifi:unifi -R /unifi
