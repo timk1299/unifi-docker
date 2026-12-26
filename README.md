@@ -176,7 +176,7 @@ Usage is unchanged (same volumes, environment variables, external MongoDB).
   refuses to start on it afterwards ("We do not support upgrading from 11.0.99").
 - The application tries to reach UniFi OS services that do not exist standalone
   (Alarm Manager on `127.0.0.1:11010`); this only produces log errors.
-- Remote access via unifi.ui.com and arm64 at runtime are untested.
+- Remote access via unifi.ui.com is untested; arm64 has only been tested under QEMU emulation.
 
 ### Building the image yourself
 
