@@ -34,10 +34,10 @@ ARG DEBIAN_FRONTEND=noninteractive
 # EXPERIMENTAL: 11.x is only published as a UniFi OS package (fw-update.ubnt.com, product
 # "unifi"). The package is Architecture: all and the amd64/arm64 uploads are identical
 # (same sha256), so this URL is used for every platform.
-ARG PKGURL=https://fw-download.ubnt.com/data/unifi/f54e-uos-deb13-amd64-11.1.65-38186-1-76e5c83b-dcac-5255-be01-0e16d55e8c30.deb
+ARG PKGURL=https://fw-download.ubnt.com/data/unifi/10a2-uos-deb13-amd64-11.1.69-38193-1-432f11ed-d05a-5bad-a90f-2a97a792b317.deb
 # sha256 of the package behind PKGURL; the build fails on a mismatch.
 # When overriding PKGURL, pass the matching PKGSHA256 (or an empty one to skip the check).
-ARG PKGSHA256=33b57f459134cea86f0f5771aeed8ad4a791d828bd397239cbcec0c08100137d
+ARG PKGSHA256=5c130a2688675237318ca3395137163c2b2f0887be42f258e9f1d1c0a6508cf3
 
 ENV BASEDIR=/usr/lib/unifi \
     DATADIR=/unifi/data \
@@ -69,7 +69,7 @@ RUN mkdir -p /usr/unifi \
 COPY docker-entrypoint.sh /usr/local/bin/
 COPY docker-healthcheck.sh /usr/local/bin/
 COPY docker-build.sh /usr/local/bin/
-COPY uos-repack.sh uos-webui-patch.sh /usr/local/bin/
+COPY uos-repack.sh uos-webui-patch.sh uos-standalone-login.js /usr/local/bin/
 COPY functions /usr/unifi/functions
 COPY import_cert /usr/unifi/init.d/
 COPY pre_build /usr/local/docker/pre_build

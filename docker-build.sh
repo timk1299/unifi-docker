@@ -48,9 +48,9 @@ rm -f ./unifi.deb
 bash /usr/local/bin/uos-repack.sh "${BASEDIR}/lib"
 dpkg --purge zip unzip
 rm -f /usr/local/bin/uos-repack.sh
-# hide the "Upgrade to UniFi OS Server" modal shown after every login
+# hide the "Upgrade to UniFi OS Server" modal and install the standalone login page
 bash /usr/local/bin/uos-webui-patch.sh "${BASEDIR}/webapps/ROOT"
-rm -f /usr/local/bin/uos-webui-patch.sh
+rm -f /usr/local/bin/uos-webui-patch.sh /usr/local/bin/uos-standalone-login.js
 
 chown -R unifi:unifi /usr/lib/unifi
 rm -rf /var/lib/apt/lists/*

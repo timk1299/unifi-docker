@@ -157,7 +157,7 @@ For Unifi-in-Docker, this uses the most recent stable version.
 ### Experimental: UniFi Network 11 (standalone)
 
 Starting with Network 11, Ubiquiti no longer publishes a standalone package; 11.x is
-only shipped for UniFi OS. The `unifi-11-experimental` branch builds 11.1.65 from the
+only shipped for UniFi OS. The `unifi-11-experimental` branch builds 11.1.69 from the
 UniFi OS package and converts it back into a standalone application at build time:
 
 - `uos-repack.sh` repacks the UniFi OS `ace.jar` into the classic standalone layout
@@ -166,6 +166,8 @@ UniFi OS package and converts it back into a standalone application at build tim
 - The WebRTC native library (used for remote access) is taken from the official
   10.6.109 package, since its native interface is unchanged.
 - `uos-webui-patch.sh` hides the "Upgrade to UniFi OS Server" dialog shown after every login.
+- It also installs `uos-standalone-login.js`, a small login page. Ubiquiti removed the original
+  one in 11.1.65 because UniFi OS handles the login there.
 
 Usage is unchanged (same volumes, environment variables, external MongoDB).
 
@@ -176,7 +178,9 @@ Usage is unchanged (same volumes, environment variables, external MongoDB).
   refuses to start on it afterwards ("We do not support upgrading from 11.0.99").
 - The application tries to reach UniFi OS services that do not exist standalone
   (Alarm Manager on `127.0.0.1:11010`); this only produces log errors.
-- Remote access via unifi.ui.com is untested; arm64 has only been tested under QEMU emulation.
+- **No remote access via unifi.ui.com.** Ubiquiti removed the cloud connection of the standalone
+  server in 11.1. Use a VPN or a reverse proxy instead. 11.0.104 was the last version with that code.
+- arm64 has only been tested under QEMU emulation.
 
 ### Building the image yourself
 
